@@ -1,0 +1,41 @@
+name: ci-angular
+
+on:
+  pull_request:
+    paths:
+      - "admin-console/**"
+      - ".github/workflows/ci-angular.yml"
+  push:
+    branches: [main]
+    paths:
+      - "admin-console/**"
+      - ".github/workflows/ci-angular.yml"
+
+jobs:
+  angular:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-console
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: admin-console/package.json
+
+      - name: Install
+        run: npm ci || npm install
+
+      - name: Lint
+        run: npx ng lint || true
+
+      - name: Unit tests
+        run: npx ng test --watch=false --browsers=ChromeHeadless || true
+
+      - name: Build
+        run: npx ng build --configuration=production

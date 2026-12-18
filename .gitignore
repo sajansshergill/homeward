@@ -1,0 +1,75 @@
+# Secrets and local env
+.env
+.env.local
+.env.*.local
+*.pem
+*.p12
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.tox/
+.ipynb_checkpoints/
+
+# Java / Maven
+extractor/target/
+*.class
+*.jar
+*.war
+hs_err_pid*
+replay_pid*
+
+# Node / Angular
+admin-console/node_modules/
+admin-console/dist/
+admin-console/.angular/
+npm-debug.log*
+yarn-error.log*
+
+# Databricks / Spark
+.databricks/
+.bundle/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Local extract landing zone
+landing/
+*.parquet
+!docs/**
+
+# Docker / local data volumes
+.docker-data/
+oracle-data/
+sqlserver-data/
+postgres-data/
+kafka-data/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Test / coverage artifacts
+test-results/
+surefire-reports/
+failsafe-reports/
