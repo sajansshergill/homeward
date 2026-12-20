@@ -1,0 +1,44 @@
+# Every problem below is injected on purpose. Each one should be caught by a
+# silver expectation (-> quarantine) or explained by a reconciliation rule.
+seed: 42
+
+volumes:            # at SEED_SCALE=1.0
+  travelers: 120000
+  trips: 2000
+  bookings: 500000
+  survey_rate_on_completed: 0.40
+
+travelers:
+  null_email_rate: 0.03
+  bad_email_rate: 0.002        # "name.at.domain.com"  -> quarantine
+  soft_delete_rate: 0.01
+
+bookings:
+  soft_delete_rate: 0.02
+  lowercase_status_rate: 0.05  # 'c' instead of 'C'    -> code translation fixes it
+  unknown_status_rate: 0.005   # 'Q'                   -> quarantine
+  party_size_mismatch_rate: 0.003   # party_size != adults + children -> quarantine
+  foreign_currency_rate: 0.12  # CAD / EUR / GBP / MXN -> normalized to USD
+
+loyalty_members:
+  member_rate: 0.75            # share of travelers who joined loyalty
+  ref_missing_rate: 0.25       # must be matched on email instead
+  unmatched_rate: 0.02         # no ref and a different email -> UNMATCHED
+
+payments:
+  split_payment_rate: 0.30     # deposit + balance
+  orphan_booking_ref_rate: 0.004    # points at a booking that never existed -> quarantine
+  unknown_currency_rate: 0.001      # 'XXX' -> quarantine
+
+refunds:
+  refund_rate_on_cancelled: 0.80
+  partial_refund_rate: 0.25
+
+surveys:
+  shape_weights: { v1: 0.50, v2: 0.35, v3: 0.15 }
+  out_of_range_rating_rate: 0.002   # rating 7 -> quarantine
+
+partner:
+  bus_holds: 2000
+  hotel_confirmations: 1500
+  duplicate_delivery_rate: 0.05     # same event re-sent later -> deduped in silver
