@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: homeward-extractor
+  config:
+    import: classpath:extraction-tables.yml
+  batch:
+    job:
+      enabled: false              # jobs start from the REST API or the CLI runner, never at boot
+    jdbc:
+      initialize-schema: always   # create Spring Batch metadata tables in H2
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+homeward:
+  # Spring Batch job repository. A file DB keeps checkpoints across restarts.
+  batch-meta:
+    datasource:
+      url: jdbc:h2:file:./data/batch-meta;AUTO_SERVER=TRUE
+      username: sa
+      password: ""
+
+  connections:
+    oracle:
+      url: ${ORACLE_JDBC_URL:jdbc:oracle:thin:@localhost:1521/XEPDB1}
+      username: ${ORACLE_USER:homeward}
+      password: ${ORACLE_PASSWORD:Homeward#2026}
+    sqlserver:
+      url: ${MSSQL_JDBC_URL:jdbc:sqlserver://localhost:1433;databaseName=homeward_loyalty;encrypt=false}
+      username: ${MSSQL_USER:sa}
+      password: ${MSSQL_PASSWORD:Homeward#2026}
+    postgres:
+      url: ${PG_JDBC_URL:jdbc:postgresql://localhost:5432/homeward_feedback}
+      username: ${PG_USER:homeward}
+      password: ${PG_PASSWORD:Homeward#2026}
+
+  databricks:
+    host: ${DATABRICKS_HOST:}
+    token: ${DATABRICKS_TOKEN:}
+    warehouse-id: ${DATABRICKS_WAREHOUSE_ID:}
+    catalog: ${HOMEWARD_CATALOG:homeward}
+
+  cli:
+    run-all: false
+
+logging:
+  level:
+    root: INFO
+    org.springframework.batch: INFO

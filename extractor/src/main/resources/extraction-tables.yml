@@ -1,0 +1,55 @@
+# What to extract, how to page it, and the control totals finance signs off on.
+#
+# key          : sort key for paging + business key for reconciliation (as the DB spells it)
+# chunk-size   : rows per committed chunk (= rows per landing file)
+# control-sql  : runs at the SOURCE, independently of the extraction path.
+#                Must return columns: grp, metric, val, cnt
+homeward:
+  extraction:
+    landing-dir: ${LANDING_DIR:./landing}
+    default-chunk-size: 5000
+    sources:
+      oracle:
+        - name: TRAVELERS
+          key: TRAVELER_ID
+        - name: TRIPS
+          key: TRIP_ID
+        - name: ITINERARY_STOPS
+          key: STOP_ID
+        - name: BOOKINGS
+          key: BOOKING_ID
+          chunk-size: 10000
+          control-sql: >
+            SELECT UPPER(TRIM(currency)) || '|' || TO_CHAR(booked_on, 'YYYY-MM') AS grp,
+                   'total_amount' AS metric,
+                   SUM(total_amount) AS val,
+                   COUNT(*) AS cnt
+            FROM bookings
+            GROUP BY UPPER(TRIM(currency)) || '|' || TO_CHAR(booked_on, 'YYYY-MM')
+      sqlserver:
+        - name: loyalty_members
+          key: member_id
+        - name: payments
+          key: payment_id
+          chunk-size: 10000
+          control-sql: >
+            SELECT UPPER(LTRIM(RTRIM(currency))) + '|' + FORMAT(paid_at, 'yyyy-MM') AS grp,
+                   'amount' AS metric,
+                   SUM(amount) AS val,
+                   COUNT(*) AS cnt
+            FROM dbo.payments
+            GROUP BY UPPER(LTRIM(RTRIM(currency))) + '|' + FORMAT(paid_at, 'yyyy-MM')
+        - name: refunds
+          key: refund_id
+          control-sql: >
+            SELECT UPPER(LTRIM(RTRIM(currency))) + '|' + FORMAT(refunded_at, 'yyyy-MM') AS grp,
+                   'amount' AS metric,
+                   SUM(amount) AS val,
+                   COUNT(*) AS cnt
+            FROM dbo.refunds
+            GROUP BY UPPER(LTRIM(RTRIM(currency))) + '|' + FORMAT(refunded_at, 'yyyy-MM')
+      postgres:
+        - name: guest_surveys
+          key: survey_id
+        - name: return_intent
+          key: survey_id
