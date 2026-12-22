@@ -1,0 +1,51 @@
+resources:
+  jobs:
+    partner_stream_job:
+      name: homeward-partner-stream
+      description: Structured Streaming of partner booking changes from Kafka or Azure Event Hubs into bronze.
+      max_concurrent_runs: 1
+
+      parameters:
+        - name: env
+          default: ${var.env}
+
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+
+      environments:
+        - environment_key: homeward
+          spec:
+            client: "2"
+            dependencies:
+              - ../../dist/*.whl
+
+      tasks:
+        - task_key: stream_partner_bookings
+          description: Kafka topic partner.bookings to bronze.partner_booking_events.
+          max_retries: 3
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          environment_key: homeward
+          notebook_task:
+            notebook_path: ../../notebooks/05_stream_partner_bookings.py
+            base_parameters:
+              env: "{{job.parameters.env}}"
+
+        - task_key: load_partner_files
+          description: Auto Loader for bus seat holds and hotel confirmations.
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          environment_key: homeward
+          notebook_task:
+            notebook_path: ../../notebooks/01_ingest_bronze.py
+            base_parameters:
+              env: "{{job.parameters.env}}"
+
+      continuous:
+        pause_status: PAUSED
+
+      tags:
+        project: homeward
+        environment: ${var.env}
+        source: partner

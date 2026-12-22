@@ -1,0 +1,245 @@
+{
+  "datasets": [
+    {
+      "name": "migration_health",
+      "displayName": "Migration health",
+      "queryLines": [
+        "SELECT domain, signoff_status, approved_by, approved_at, last_run_id, last_checked_at, ",
+        "checks_run, checks_passed, checks_failed, diff_count, failed_checks, ready_for_cutover ",
+        "FROM homeward.gold.vw_migration_health ORDER BY domain"
+      ]
+    },
+    {
+      "name": "check_results",
+      "displayName": "Latest check results",
+      "queryLines": [
+        "WITH latest AS (SELECT domain, MAX(checked_at) AS checked_at FROM homeward.recon.recon_results GROUP BY domain) ",
+        "SELECT r.domain, r.check, r.status, r.legacy_value, r.target_value, r.difference, r.diff_count ",
+        "FROM homeward.recon.recon_results r JOIN latest l ON l.domain = r.domain AND l.checked_at = r.checked_at ",
+        "ORDER BY r.domain, r.check"
+      ]
+    },
+    {
+      "name": "diff_samples",
+      "displayName": "Diff samples",
+      "queryLines": [
+        "SELECT domain, check, diff_type, key, legacy_value, target_value, columns, checked_at ",
+        "FROM homeward.recon.recon_diffs ORDER BY checked_at DESC, domain, check LIMIT 500"
+      ]
+    },
+    {
+      "name": "quarantine",
+      "displayName": "Quarantined rows",
+      "queryLines": [
+        "SELECT 'booking' AS table_name, _failed_rule AS failed_rule, COUNT(*) AS rows FROM homeward.silver.booking_quarantine GROUP BY _failed_rule ",
+        "UNION ALL SELECT 'payment', _failed_rule, COUNT(*) FROM homeward.silver.payment_quarantine GROUP BY _failed_rule ",
+        "UNION ALL SELECT 'refund', _failed_rule, COUNT(*) FROM homeward.silver.refund_quarantine GROUP BY _failed_rule ",
+        "UNION ALL SELECT 'feedback', _failed_rule, COUNT(*) FROM homeward.silver.feedback_quarantine GROUP BY _failed_rule ",
+        "UNION ALL SELECT 'traveler', _failed_rule, COUNT(*) FROM homeward.silver.traveler_quarantine GROUP BY _failed_rule"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Migration health",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": ["## Homeward migration health", "Nothing goes live until the numbers prove nothing was lost."]
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 6, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "domain_status",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "migration_health",
+                  "fields": [
+                    {"name": "domain", "expression": "`domain`"},
+                    {"name": "signoff_status", "expression": "`signoff_status`"},
+                    {"name": "approved_by", "expression": "`approved_by`"},
+                    {"name": "checks_passed", "expression": "`checks_passed`"},
+                    {"name": "checks_failed", "expression": "`checks_failed`"},
+                    {"name": "diff_count", "expression": "`diff_count`"},
+                    {"name": "failed_checks", "expression": "`failed_checks`"},
+                    {"name": "last_checked_at", "expression": "`last_checked_at`"},
+                    {"name": "ready_for_cutover", "expression": "`ready_for_cutover`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "domain", "displayName": "Domain"},
+                  {"fieldName": "signoff_status", "displayName": "Status"},
+                  {"fieldName": "approved_by", "displayName": "Approved by"},
+                  {"fieldName": "checks_passed", "displayName": "Checks passed"},
+                  {"fieldName": "checks_failed", "displayName": "Checks failed"},
+                  {"fieldName": "diff_count", "displayName": "Diffs"},
+                  {"fieldName": "failed_checks", "displayName": "Failed checks"},
+                  {"fieldName": "last_checked_at", "displayName": "Last run"},
+                  {"fieldName": "ready_for_cutover", "displayName": "Ready for cutover"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Sign-off by domain"}
+            }
+          },
+          "position": {"x": 0, "y": 1, "width": 6, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "diffs_by_domain",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "migration_health",
+                  "fields": [
+                    {"name": "domain", "expression": "`domain`"},
+                    {"name": "diff_count", "expression": "SUM(`diff_count`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "domain", "scale": {"type": "categorical"}, "displayName": "Domain"},
+                "y": {"fieldName": "diff_count", "scale": {"type": "quantitative"}, "displayName": "Differences"}
+              },
+              "frame": {"showTitle": true, "title": "Differences by domain"}
+            }
+          },
+          "position": {"x": 0, "y": 6, "width": 3, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "quarantine_by_rule",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "quarantine",
+                  "fields": [
+                    {"name": "failed_rule", "expression": "`failed_rule`"},
+                    {"name": "table_name", "expression": "`table_name`"},
+                    {"name": "rows", "expression": "SUM(`rows`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "failed_rule", "scale": {"type": "categorical"}, "displayName": "Rule"},
+                "y": {"fieldName": "rows", "scale": {"type": "quantitative"}, "displayName": "Rows"},
+                "color": {"fieldName": "table_name", "scale": {"type": "categorical"}, "displayName": "Table"}
+              },
+              "frame": {"showTitle": true, "title": "Quarantined rows by rule"}
+            }
+          },
+          "position": {"x": 3, "y": 6, "width": 3, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "checks",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "check_results",
+                  "fields": [
+                    {"name": "domain", "expression": "`domain`"},
+                    {"name": "check", "expression": "`check`"},
+                    {"name": "status", "expression": "`status`"},
+                    {"name": "legacy_value", "expression": "`legacy_value`"},
+                    {"name": "target_value", "expression": "`target_value`"},
+                    {"name": "difference", "expression": "`difference`"},
+                    {"name": "diff_count", "expression": "`diff_count`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "domain", "displayName": "Domain"},
+                  {"fieldName": "check", "displayName": "Check"},
+                  {"fieldName": "status", "displayName": "Status"},
+                  {"fieldName": "legacy_value", "displayName": "Legacy"},
+                  {"fieldName": "target_value", "displayName": "Target"},
+                  {"fieldName": "difference", "displayName": "Difference"},
+                  {"fieldName": "diff_count", "displayName": "Diffs"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Latest check results"}
+            }
+          },
+          "position": {"x": 0, "y": 11, "width": 6, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "diff_samples",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "diff_samples",
+                  "fields": [
+                    {"name": "domain", "expression": "`domain`"},
+                    {"name": "check", "expression": "`check`"},
+                    {"name": "diff_type", "expression": "`diff_type`"},
+                    {"name": "key", "expression": "`key`"},
+                    {"name": "legacy_value", "expression": "`legacy_value`"},
+                    {"name": "target_value", "expression": "`target_value`"},
+                    {"name": "columns", "expression": "`columns`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "domain", "displayName": "Domain"},
+                  {"fieldName": "check", "displayName": "Check"},
+                  {"fieldName": "diff_type", "displayName": "Type"},
+                  {"fieldName": "key", "displayName": "Key"},
+                  {"fieldName": "legacy_value", "displayName": "Legacy"},
+                  {"fieldName": "target_value", "displayName": "Target"},
+                  {"fieldName": "columns", "displayName": "Columns"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "Diff samples"}
+            }
+          },
+          "position": {"x": 0, "y": 17, "width": 6, "height": 6}
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {"widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"}
+  }
+}

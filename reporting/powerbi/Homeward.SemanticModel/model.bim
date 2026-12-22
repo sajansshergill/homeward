@@ -1,0 +1,307 @@
+{
+  "name": "Homeward",
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "expressions": [
+      {
+        "name": "DatabricksHost",
+        "kind": "m",
+        "expression": "\"<workspace>.azuredatabricks.net\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "DatabricksHttpPath",
+        "kind": "m",
+        "expression": "\"/sql/1.0/warehouses/<warehouse-id>\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "HomewardCatalog",
+        "kind": "m",
+        "expression": "\"homeward\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "TripPerformance",
+        "columns": [
+          {
+            "name": "route",
+            "dataType": "string",
+            "sourceColumn": "route",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "season",
+            "dataType": "string",
+            "sourceColumn": "season",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "trip_type",
+            "dataType": "string",
+            "sourceColumn": "trip_type",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "completed_bookings",
+            "dataType": "int64",
+            "sourceColumn": "completed_bookings",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "completed_revenue_usd",
+            "dataType": "double",
+            "sourceColumn": "completed_revenue_usd",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "occupancy_rate",
+            "dataType": "double",
+            "sourceColumn": "occupancy_rate",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "TripPerformance",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Databricks.Catalogs(DatabricksHost, DatabricksHttpPath, [Catalog=null, Database=null, EnableAutomaticProxyDiscovery=null]),",
+                "    Catalog = Source{[Name=HomewardCatalog, Kind=\"Database\"]}[Data],",
+                "    Schema = Catalog{[Name=\"gold\", Kind=\"Schema\"]}[Data],",
+                "    View = Schema{[Name=\"vw_trip_performance\", Kind=\"View\"]}[Data]",
+                "in",
+                "    View"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "RepeatGuests",
+        "columns": [
+          {
+            "name": "cohort_year",
+            "dataType": "int64",
+            "sourceColumn": "cohort_year",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "guests",
+            "dataType": "int64",
+            "sourceColumn": "guests",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "repeat_guests",
+            "dataType": "int64",
+            "sourceColumn": "repeat_guests",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "repeat_guest_share",
+            "dataType": "double",
+            "sourceColumn": "repeat_guest_share",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "RepeatGuests",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Databricks.Catalogs(DatabricksHost, DatabricksHttpPath, [Catalog=null, Database=null, EnableAutomaticProxyDiscovery=null]),",
+                "    Catalog = Source{[Name=HomewardCatalog, Kind=\"Database\"]}[Data],",
+                "    Schema = Catalog{[Name=\"gold\", Kind=\"Schema\"]}[Data],",
+                "    View = Schema{[Name=\"vw_repeat_guests\", Kind=\"View\"]}[Data]",
+                "in",
+                "    View"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "FamilyGroupShare",
+        "columns": [
+          {
+            "name": "year_month",
+            "dataType": "string",
+            "sourceColumn": "year_month",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "bookings",
+            "dataType": "int64",
+            "sourceColumn": "bookings",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "family_group_bookings",
+            "dataType": "int64",
+            "sourceColumn": "family_group_bookings",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "family_group_share",
+            "dataType": "double",
+            "sourceColumn": "family_group_share",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "revenue_usd",
+            "dataType": "double",
+            "sourceColumn": "revenue_usd",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FamilyGroupShare",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Databricks.Catalogs(DatabricksHost, DatabricksHttpPath, [Catalog=null, Database=null, EnableAutomaticProxyDiscovery=null]),",
+                "    Catalog = Source{[Name=HomewardCatalog, Kind=\"Database\"]}[Data],",
+                "    Schema = Catalog{[Name=\"gold\", Kind=\"Schema\"]}[Data],",
+                "    View = Schema{[Name=\"vw_family_group_share\", Kind=\"View\"]}[Data]",
+                "in",
+                "    View"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "RefundLeakage",
+        "columns": [
+          {
+            "name": "refund_id",
+            "dataType": "string",
+            "sourceColumn": "refund_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "booking_id",
+            "dataType": "string",
+            "sourceColumn": "booking_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "refund_month",
+            "dataType": "string",
+            "sourceColumn": "refund_month",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "leakage_reason",
+            "dataType": "string",
+            "sourceColumn": "leakage_reason",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "refund_amount_usd",
+            "dataType": "double",
+            "sourceColumn": "refund_amount_usd",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "RefundLeakage",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Databricks.Catalogs(DatabricksHost, DatabricksHttpPath, [Catalog=null, Database=null, EnableAutomaticProxyDiscovery=null]),",
+                "    Catalog = Source{[Name=HomewardCatalog, Kind=\"Database\"]}[Data],",
+                "    Schema = Catalog{[Name=\"gold\", Kind=\"Schema\"]}[Data],",
+                "    View = Schema{[Name=\"vw_refund_leakage\", Kind=\"View\"]}[Data]",
+                "in",
+                "    View"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "MigrationHealth",
+        "columns": [
+          {
+            "name": "domain",
+            "dataType": "string",
+            "sourceColumn": "domain",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "signoff_status",
+            "dataType": "string",
+            "sourceColumn": "signoff_status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "approved_by",
+            "dataType": "string",
+            "sourceColumn": "approved_by",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "checks_passed",
+            "dataType": "int64",
+            "sourceColumn": "checks_passed",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "checks_failed",
+            "dataType": "int64",
+            "sourceColumn": "checks_failed",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "diff_count",
+            "dataType": "int64",
+            "sourceColumn": "diff_count",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "ready_for_cutover",
+            "dataType": "boolean",
+            "sourceColumn": "ready_for_cutover",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "MigrationHealth",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Databricks.Catalogs(DatabricksHost, DatabricksHttpPath, [Catalog=null, Database=null, EnableAutomaticProxyDiscovery=null]),",
+                "    Catalog = Source{[Name=HomewardCatalog, Kind=\"Database\"]}[Data],",
+                "    Schema = Catalog{[Name=\"gold\", Kind=\"Schema\"]}[Data],",
+                "    View = Schema{[Name=\"vw_migration_health\", Kind=\"View\"]}[Data]",
+                "in",
+                "    View"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

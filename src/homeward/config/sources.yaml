@@ -1,0 +1,106 @@
+# Source -> bronze table registry.
+# Each entry names the landing location written by the Java extractor (or by the
+# partner feed) and the business key used for deduplication and reconciliation.
+sources:
+  oracle:
+    system: oracle
+    tables:
+      travelers:
+        bronze_table: oracle_travelers
+        key: traveler_id
+        landing: raw/oracle/travelers
+      trips:
+        bronze_table: oracle_trips
+        key: trip_id
+        landing: raw/oracle/trips
+      itinerary_stops:
+        bronze_table: oracle_itinerary_stops
+        key: stop_id
+        landing: raw/oracle/itinerary_stops
+      bookings:
+        bronze_table: oracle_bookings
+        key: booking_id
+        landing: raw/oracle/bookings
+  sqlserver:
+    system: sqlserver
+    tables:
+      loyalty_members:
+        bronze_table: sqlserver_loyalty_members
+        key: member_id
+        landing: raw/sqlserver/loyalty_members
+      payments:
+        bronze_table: sqlserver_payments
+        key: payment_id
+        landing: raw/sqlserver/payments
+      refunds:
+        bronze_table: sqlserver_refunds
+        key: refund_id
+        landing: raw/sqlserver/refunds
+  postgres:
+    system: postgres
+    tables:
+      guest_surveys:
+        bronze_table: postgres_guest_surveys
+        key: survey_id
+        landing: raw/postgres/guest_surveys
+      return_intent:
+        bronze_table: postgres_return_intent
+        key: survey_id
+        landing: raw/postgres/return_intent
+  partner:
+    system: partner
+    tables:
+      bus_holds:
+        bronze_table: partner_bus_holds
+        key: hold_id
+        landing: partner/bus_holds
+        format: csv
+      hotel_confirmations:
+        bronze_table: partner_hotel_confirmations
+        key: confirmation_id
+        landing: partner/hotel_confirmations
+        format: json
+      booking_events:
+        bronze_table: partner_booking_events
+        key: event_id
+        landing: partner/booking_events
+        format: kafka
+        topic: partner.bookings
+
+# Reconciliation domains and the legacy tables each one proves.
+domains:
+  travelers:
+    source: oracle
+    table: travelers
+    key: traveler_id
+    silver_table: traveler
+  bookings:
+    source: oracle
+    table: bookings
+    key: booking_id
+    silver_table: booking
+    amount: total_amount
+    currency: currency
+    date: booked_on
+  payments:
+    source: sqlserver
+    table: payments
+    key: payment_id
+    silver_table: payment
+    amount: amount
+    currency: currency
+    date: paid_at
+    related:
+      refunds:
+        source: sqlserver
+        table: refunds
+        key: refund_id
+        silver_table: refund
+        amount: amount
+        currency: currency
+        date: refunded_at
+  feedback:
+    source: postgres
+    table: guest_surveys
+    key: survey_id
+    silver_table: feedback

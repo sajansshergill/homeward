@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homeward-extractor-config
+  labels:
+    app.kubernetes.io/name: homeward-extractor
+    app.kubernetes.io/part-of: homeward
+data:
+  LANDING_DIR: /landing
+  HOMEWARD_CATALOG: homeward
+  ORACLE_JDBC_URL: jdbc:oracle:thin:@oracle.legacy.svc.cluster.local:1521/XEPDB1
+  MSSQL_JDBC_URL: jdbc:sqlserver://sqlserver.legacy.svc.cluster.local:1433;databaseName=homeward_loyalty;encrypt=true;trustServerCertificate=true
+  PG_JDBC_URL: jdbc:postgresql://postgres.legacy.svc.cluster.local:5432/homeward
+  TZ: UTC
+  JAVA_OPTS: "-XX:MaxRAMPercentage=75"
+---
+# Database credentials are read from this Secret. Create it outside version control:
+#   kubectl create secret generic homeward-extractor-secrets \
+#     --from-literal=ORACLE_USER=homeward --from-literal=ORACLE_PASSWORD=... \
+#     --from-literal=MSSQL_USER=sa --from-literal=MSSQL_PASSWORD=... \
+#     --from-literal=PG_USER=homeward --from-literal=PG_PASSWORD=...
+apiVersion: v1
+kind: Secret
+metadata:
+  name: homeward-extractor-secrets
+  labels:
+    app.kubernetes.io/name: homeward-extractor
+    app.kubernetes.io/part-of: homeward
+type: Opaque
+stringData:
+  ORACLE_USER: homeward
+  ORACLE_PASSWORD: ""
+  MSSQL_USER: sa
+  MSSQL_PASSWORD: ""
+  PG_USER: homeward
+  PG_PASSWORD: ""
+  DATABRICKS_HOST: ""
+  DATABRICKS_TOKEN: ""
+  DATABRICKS_WAREHOUSE_ID: ""

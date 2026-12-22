@@ -1,0 +1,117 @@
+resources:
+  jobs:
+    migration_batch_job:
+      name: homeward-migration-batch
+      description: Bronze ingestion, silver harmonization, gold model and reconciliation for the Homeward migration.
+      max_concurrent_runs: 1
+      timeout_seconds: 14400
+
+      parameters:
+        - name: run_id
+          default: "{{job.run_id}}"
+        - name: env
+          default: ${var.env}
+        - name: approver
+          default: ""
+
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+      notification_settings:
+        no_alert_for_skipped_runs: true
+        no_alert_for_canceled_runs: true
+
+      environments:
+        - environment_key: homeward
+          spec:
+            client: "2"
+            dependencies:
+              - ../../dist/*.whl
+              - PyYAML>=6.0
+
+      tasks:
+        - task_key: setup_unity_catalog
+          description: Create catalog, schemas, volumes, reconciliation tables and grants.
+          max_retries: 1
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../../sql/setup/00_catalog_and_schemas.sql
+            parameters:
+              catalog: ${var.catalog}
+
+        - task_key: ingest_bronze
+          depends_on:
+            - task_key: setup_unity_catalog
+          description: Load extractor output and partner files into bronze after verifying manifests.
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          timeout_seconds: 3600
+          environment_key: homeward
+          notebook_task:
+            notebook_path: ../../notebooks/01_ingest_bronze.py
+            base_parameters:
+              run_id: "{{job.parameters.run_id}}"
+              env: "{{job.parameters.env}}"
+
+        - task_key: build_silver
+          depends_on:
+            - task_key: ingest_bronze
+          description: Harmonize bronze into silver, quarantine rejected rows.
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          timeout_seconds: 3600
+          environment_key: homeward
+          notebook_task:
+            notebook_path: ../../notebooks/02_build_silver.py
+            base_parameters:
+              run_id: "{{job.parameters.run_id}}"
+              env: "{{job.parameters.env}}"
+
+        - task_key: build_gold
+          depends_on:
+            - task_key: build_silver
+          description: Build the dimensional model.
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          timeout_seconds: 3600
+          environment_key: homeward
+          notebook_task:
+            notebook_path: ../../notebooks/03_build_gold.py
+            base_parameters:
+              run_id: "{{job.parameters.run_id}}"
+              env: "{{job.parameters.env}}"
+
+        - task_key: run_reconciliation
+          depends_on:
+            - task_key: build_gold
+          description: Reconcile legacy extracts against silver and update sign-off status.
+          max_retries: 1
+          timeout_seconds: 3600
+          environment_key: homeward
+          notebook_task:
+            notebook_path: ../../notebooks/04_run_reconciliation.py
+            base_parameters:
+              run_id: "{{job.parameters.run_id}}"
+              env: "{{job.parameters.env}}"
+              approver: "{{job.parameters.approver}}"
+
+        - task_key: refresh_semantic_views
+          depends_on:
+            - task_key: build_gold
+          description: Create or replace the semantic views used by dashboards.
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../../sql/semantic/vw_migration_health.sql
+            parameters:
+              catalog: ${var.catalog}
+
+      tags:
+        project: homeward
+        environment: ${var.env}
+
+      queue:
+        enabled: true

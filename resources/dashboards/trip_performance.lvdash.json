@@ -1,0 +1,206 @@
+{
+  "datasets": [
+    {
+      "name": "trip_performance",
+      "displayName": "Trip performance",
+      "queryLines": [
+        "SELECT route, season, trip_type, trip_year, destination_region, ",
+        "SUM(completed_bookings) AS completed_bookings, SUM(completed_travelers) AS completed_travelers, ",
+        "SUM(completed_revenue_usd) AS completed_revenue_usd, AVG(occupancy_rate) AS occupancy_rate ",
+        "FROM homeward.gold.vw_trip_performance ",
+        "GROUP BY route, season, trip_type, trip_year, destination_region"
+      ]
+    },
+    {
+      "name": "repeat_guests",
+      "displayName": "Repeat guests",
+      "queryLines": [
+        "SELECT cohort_year, guests, repeat_guests, repeat_guest_share, avg_bookings_per_guest ",
+        "FROM homeward.gold.vw_repeat_guests ORDER BY cohort_year"
+      ]
+    },
+    {
+      "name": "family_group_share",
+      "displayName": "Family and group share",
+      "queryLines": [
+        "SELECT year_month, bookings, family_group_bookings, solo_bookings, couple_bookings, family_group_share, revenue_usd ",
+        "FROM homeward.gold.vw_family_group_share ORDER BY year_month"
+      ]
+    },
+    {
+      "name": "refund_leakage",
+      "displayName": "Refund leakage",
+      "queryLines": [
+        "SELECT refund_month, leakage_reason, COUNT(*) AS refunds, SUM(refund_amount_usd) AS refund_amount_usd ",
+        "FROM homeward.gold.vw_refund_leakage GROUP BY refund_month, leakage_reason ORDER BY refund_month"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "performance",
+      "displayName": "Trip performance",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": ["## Homeward trip performance"]
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 6, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "revenue_by_route",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "trip_performance",
+                  "fields": [
+                    {"name": "route", "expression": "`route`"},
+                    {"name": "season", "expression": "`season`"},
+                    {"name": "completed_revenue_usd", "expression": "SUM(`completed_revenue_usd`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "route", "scale": {"type": "categorical"}, "displayName": "Route"},
+                "y": {"fieldName": "completed_revenue_usd", "scale": {"type": "quantitative"}, "displayName": "Revenue (USD)"},
+                "color": {"fieldName": "season", "scale": {"type": "categorical"}, "displayName": "Season"}
+              },
+              "frame": {"showTitle": true, "title": "Completed revenue by route and season"}
+            }
+          },
+          "position": {"x": 0, "y": 1, "width": 3, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "occupancy",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "trip_performance",
+                  "fields": [
+                    {"name": "trip_type", "expression": "`trip_type`"},
+                    {"name": "season", "expression": "`season`"},
+                    {"name": "occupancy_rate", "expression": "AVG(`occupancy_rate`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "season", "scale": {"type": "categorical"}, "displayName": "Season"},
+                "y": {"fieldName": "occupancy_rate", "scale": {"type": "quantitative"}, "displayName": "Occupancy"},
+                "color": {"fieldName": "trip_type", "scale": {"type": "categorical"}, "displayName": "Trip type"}
+              },
+              "frame": {"showTitle": true, "title": "Occupancy by season and trip type"}
+            }
+          },
+          "position": {"x": 3, "y": 1, "width": 3, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "repeat_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "repeat_guests",
+                  "fields": [
+                    {"name": "cohort_year", "expression": "`cohort_year`"},
+                    {"name": "repeat_guest_share", "expression": "AVG(`repeat_guest_share`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {"fieldName": "cohort_year", "scale": {"type": "categorical"}, "displayName": "First booking year"},
+                "y": {"fieldName": "repeat_guest_share", "scale": {"type": "quantitative"}, "displayName": "Repeat guest share"}
+              },
+              "frame": {"showTitle": true, "title": "Guests who booked again within 24 months"}
+            }
+          },
+          "position": {"x": 0, "y": 7, "width": 3, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "family_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "family_group_share",
+                  "fields": [
+                    {"name": "year_month", "expression": "`year_month`"},
+                    {"name": "family_group_share", "expression": "AVG(`family_group_share`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {"fieldName": "year_month", "scale": {"type": "categorical"}, "displayName": "Month"},
+                "y": {"fieldName": "family_group_share", "scale": {"type": "quantitative"}, "displayName": "Family and group share"}
+              },
+              "frame": {"showTitle": true, "title": "Family and group share of bookings"}
+            }
+          },
+          "position": {"x": 3, "y": 7, "width": 3, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "leakage",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "refund_leakage",
+                  "fields": [
+                    {"name": "refund_month", "expression": "`refund_month`"},
+                    {"name": "leakage_reason", "expression": "`leakage_reason`"},
+                    {"name": "refund_amount_usd", "expression": "SUM(`refund_amount_usd`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "refund_month", "scale": {"type": "categorical"}, "displayName": "Month"},
+                "y": {"fieldName": "refund_amount_usd", "scale": {"type": "quantitative"}, "displayName": "Refunds (USD)"},
+                "color": {"fieldName": "leakage_reason", "scale": {"type": "categorical"}, "displayName": "Reason"}
+              },
+              "frame": {"showTitle": true, "title": "Refunds not matched to a cancellation"}
+            }
+          },
+          "position": {"x": 0, "y": 12, "width": 6, "height": 5}
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {"widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"}
+  }
+}

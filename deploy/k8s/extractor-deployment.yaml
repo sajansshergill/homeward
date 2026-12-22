@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homeward-extractor
+  labels:
+    app.kubernetes.io/name: homeward-extractor
+    app.kubernetes.io/part-of: homeward
+spec:
+  # One replica: Spring Batch checkpoints live on the persistent volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homeward-extractor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: homeward-extractor
+        app.kubernetes.io/part-of: homeward
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: extractor
+          image: homeward-extractor:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: homeward-extractor-config
+            - secretRef:
+                name: homeward-extractor-secrets
+          env:
+            - name: BATCH_META_DIR
+              value: /app/data
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+          volumeMounts:
+            - name: landing
+              mountPath: /landing
+            - name: batch-meta
+              mountPath: /app/data
+      volumes:
+        - name: landing
+          persistentVolumeClaim:
+            claimName: homeward-landing
+        - name: batch-meta
+          persistentVolumeClaim:
+            claimName: homeward-extractor-batch-meta
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: homeward-landing
+  labels:
+    app.kubernetes.io/part-of: homeward
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: homeward-extractor-batch-meta
+  labels:
+    app.kubernetes.io/part-of: homeward
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

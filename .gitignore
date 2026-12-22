@@ -48,8 +48,12 @@ spark-warehouse/
 metastore_db/
 derby.log
 
-# Local extract landing zone
+# Local extract landing zone and local lakehouse tables
 landing/
+warehouse/
+.cutover-state
+extractor/data/
+spark-warehouse/
 *.parquet
 !docs/**
 

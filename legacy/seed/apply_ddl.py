@@ -27,9 +27,13 @@ def oracle_conn():
     import oracledb
 
     return oracledb.connect(
-        user=os.environ["ORACLE_APP_USER"],
-        password=os.environ["ORACLE_APP_PASSWORD"],
-        dsn=os.environ.get("ORACLE_DSN", "localhost:1521/XEPDB1"),
+        user=os.environ.get("ORACLE_APP_USER") or os.environ.get("ORACLE_USER", "homeward"),
+        password=os.environ.get("ORACLE_APP_PASSWORD") or os.environ.get("ORACLE_PASSWORD", "change_me_oracle"),
+        dsn=os.environ.get(
+            "ORACLE_DSN",
+            f"{os.environ.get('ORACLE_HOST', 'localhost')}:{os.environ.get('ORACLE_PORT', '1521')}/"
+            f"{os.environ.get('ORACLE_SERVICE', 'XEPDB1')}",
+        ),
     )
 
 
@@ -40,7 +44,7 @@ def mssql_conn(database: str | None = None):
         server=os.environ.get("MSSQL_HOST", "localhost"),
         port=os.environ.get("MSSQL_PORT", "1433"),
         user="sa",
-        password=os.environ["MSSQL_SA_PASSWORD"],
+        password=os.environ.get("MSSQL_SA_PASSWORD") or os.environ.get("MSSQL_PASSWORD", "Change_me_sqlserver_1"),
         database=database or os.environ.get("MSSQL_DB", "homeward_loyalty"),
         autocommit=True,
     )
@@ -52,9 +56,9 @@ def pg_conn():
     return psycopg.connect(
         host=os.environ.get("PG_HOST", "localhost"),
         port=os.environ.get("PG_PORT", "5432"),
-        dbname=os.environ["PG_DB"],
-        user=os.environ["PG_USER"],
-        password=os.environ["PG_PASSWORD"],
+        dbname=os.environ.get("PG_DB") or os.environ.get("POSTGRES_DB", "homeward"),
+        user=os.environ.get("PG_USER") or os.environ.get("POSTGRES_USER", "homeward"),
+        password=os.environ.get("PG_PASSWORD") or os.environ.get("POSTGRES_PASSWORD", "change_me_postgres"),
         autocommit=True,
     )
 

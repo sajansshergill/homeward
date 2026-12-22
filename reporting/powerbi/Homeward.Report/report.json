@@ -1,0 +1,27 @@
+{
+  "config": "{\"version\": \"5.55\", \"themeCollection\": {}}",
+  "layoutOptimization": 0,
+  "resourcePackages": [],
+  "sections": [
+    {
+      "name": "migration-health",
+      "displayName": "Migration Health",
+      "filters": "[]",
+      "ordinal": 0,
+      "visualContainers": [],
+      "config": "{}",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "trip-performance",
+      "displayName": "Trip Performance",
+      "filters": "[]",
+      "ordinal": 1,
+      "visualContainers": [],
+      "config": "{}",
+      "width": 1280,
+      "height": 720
+    }
+  ]
+}

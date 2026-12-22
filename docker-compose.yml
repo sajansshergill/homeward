@@ -51,7 +51,7 @@ services:
     image: postgres:16
     container_name: homeward-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-homeward}
+      POSTGRES_DB: ${PG_DB:-${POSTGRES_DB:-homeward}}
       POSTGRES_USER: ${POSTGRES_USER:-homeward}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres}
     ports:
@@ -109,6 +109,10 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      ORACLE_JDBC_URL: jdbc:oracle:thin:@oracle:1521/${ORACLE_SERVICE:-XEPDB1}
+      MSSQL_JDBC_URL: jdbc:sqlserver://sqlserver:1433;databaseName=${MSSQL_DB:-homeward_loyalty};encrypt=false
+      PG_JDBC_URL: jdbc:postgresql://postgres:5432/${PG_DB:-${POSTGRES_DB:-homeward}}
+      LANDING_DIR: /landing
       ORACLE_HOST: oracle
       ORACLE_PORT: 1521
       ORACLE_SERVICE: ${ORACLE_SERVICE:-XEPDB1}
